@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0f1117">
+<meta name="description" content="QuickTally — fast product price capture">
+<title>QuickTally</title>
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #151820;
+    --card: #1c2030;
+    --border: #2a2f42;
+    --border-light: #363d55;
+    --accent: #4fffb0;
+    --accent-dim: rgba(79,255,176,0.12);
+    --accent-glow: rgba(79,255,176,0.3);
+    --danger: #ff4f6a;
+    --danger-dim: rgba(255,79,106,0.12);
+    --muted: #5a6280;
+    --text: #e8ecf5;
+    --text-secondary: #8891b0;
+    --mono: 'DM Mono', monospace;
+    --sans: 'Syne', sans-serif;
+    --radius: 10px;
+    --radius-lg: 16px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 0 80px;
+    background-image: 
+      radial-gradient(ellipse 60% 40% at 70% -10%, rgba(79,255,176,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 30% at 0% 80%, rgba(79,100,255,0.05) 0%, transparent 60%);
+  }
+
+  header {
+    width: 100%;
+    max-width: 760px;
+    padding: 32px 24px 20px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .logo {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .logo-name {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .logo-name span { color: var(--accent); }
+
+  .logo-sub {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .btn-icon {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    font-size: 16px;
+    transition: all 0.15s;
+  }
+
+  .btn-icon:hover {
+    border-color: var(--border-light);
+    color: var(--text);
+    background: var(--border);
+  }
+
+  main {
+    width: 100%;
+    max-width: 760px;
+    padding: 0 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* ── Session Meta ── */
+  .session-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+
+  .session-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    flex: 1;
+  }
+
+  .session-date {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  .session-id {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 2px 7px;
+  }
+
+  /* ── Line Items ── */
+  .items-container {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .item-row {
+    display: grid;
+    grid-template-columns: 1fr 100px 90px 36px;
+    gap: 8px;
+    align-items: start;
+    animation: slideIn 0.2s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .field-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    position: relative;
+  }
+
+  .field-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding-left: 2px;
+  }
+
+  .field-input {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 600;
+    padding: 9px 12px;
+    border-radius: var(--radius);
+    outline: none;
+    width: 100%;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+
+  .field-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-dim);
+  }
+
+  .field-input.price-input {
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .field-input.qty-input {
+    font-family: var(--mono);
+    text-align: center;
+  }
+
+  .line-total {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--accent);
+    padding: 9px 0 0;
+    text-align: right;
+    white-space: nowrap;
+    min-height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-top: 24px;
+  }
+
+  .btn-remove {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--muted);
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    font-size: 16px;
+    margin-top: 20px;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+
+  .btn-remove:hover {
+    background: var(--danger-dim);
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+
+  /* ── Autocomplete Dropdown ── */
+  .autocomplete-list {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    background: var(--card);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius);
+    z-index: 100;
+    overflow: hidden;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.5);
+    max-height: 180px;
+    overflow-y: auto;
+  }
+
+  .autocomplete-list:empty { display: none; }
+
+  .ac-item {
+    padding: 9px 12px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background 0.1s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .ac-item:hover, .ac-item.active {
+    background: var(--accent-dim);
+    color: var(--accent);
+  }
+
+  .ac-item-icon {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* ── Add Row Button ── */
+  .btn-add-row {
+    background: transparent;
+    border: 1px dashed var(--border-light);
+    color: var(--text-secondary);
+    padding: 10px 16px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.15s;
+    letter-spacing: 0.02em;
+  }
+
+  .btn-add-row:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-dim);
+  }
+
+  /* ── Totals Panel ── */
+  .totals-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    margin-top: 8px;
+  }
+
+  .totals-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .totals-row:last-child { border-bottom: none; }
+
+  .totals-label {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .totals-value {
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .totals-grand {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 16px;
+    margin-top: 4px;
+  }
+
+  .totals-grand-label {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.3px;
+  }
+
+  .totals-grand-value {
+    font-family: var(--mono);
+    font-size: 28px;
+    font-weight: 500;
+    color: var(--accent);
+    text-shadow: 0 0 20px var(--accent-glow);
+    letter-spacing: -0.5px;
+  }
+
+  .items-count {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    text-align: right;
+    margin-bottom: 6px;
+  }
+
+  /* ── Action Buttons ── */
+  .actions {
+    display: flex;
+    gap: 10px;
+  }
+
+  .btn-primary {
+    flex: 1;
+    background: var(--accent);
+    color: #0a0f12;
+    border: none;
+    padding: 13px 20px;
+    border-radius: var(--radius);
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    letter-spacing: 0.03em;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .btn-primary:hover {
+    background: #6fffc0;
+    box-shadow: 0 0 24px var(--accent-glow);
+    transform: translateY(-1px);
+  }
+
+  .btn-secondary {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    padding: 13px 16px;
+    border-radius: var(--radius);
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .btn-secondary:hover {
+    border-color: var(--border-light);
+    color: var(--text);
+  }
+
+  /* ── History Panel ── */
+  .history-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+
+  .history-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .history-title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+  }
+
+  .history-list {
+    max-height: 260px;
+    overflow-y: auto;
+  }
+
+  .history-entry {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.1s;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .history-entry:last-child { border-bottom: none; }
+  .history-entry:hover { background: var(--card); }
+
+  .history-entry-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .history-entry-date {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .history-entry-items {
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+
+  .history-entry-total {
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  .history-empty {
+    padding: 24px;
+    text-align: center;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  .divider::before, .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--accent);
+    color: #0a0f12;
+    padding: 10px 20px;
+    border-radius: 100px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    z-index: 999;
+    pointer-events: none;
+  }
+
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-light); border-radius: 4px; }
+
+  @media (max-width: 520px) {
+    .item-row {
+      grid-template-columns: 1fr 80px 72px 36px;
+      gap: 6px;
+    }
+
+    .totals-grand-value { font-size: 22px; }
+    header { padding: 20px 16px 14px; }
+    main { padding: 0 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-name">Quick<span>Tally</span></div>
+    <div class="logo-sub">Product Price Capture</div>
+  </div>
+  <div class="header-actions">
+    <button class="btn-icon" onclick="toggleHistory()" title="History">🗂</button>
+    <button class="btn-icon" onclick="newSession()" title="New session">＋</button>
+  </div>
+</header>
+
+<main>
+
+  <div class="session-bar">
+    <div class="session-label">Session</div>
+    <div class="session-date" id="sessionDate"></div>
+    <div class="session-id" id="sessionId"></div>
+  </div>
+
+  <div class="items-container" id="itemsContainer"></div>
+
+  <button class="btn-add-row" onclick="addRow()">
+    <span>＋</span> Add Product Line
+  </button>
+
+  <div class="totals-panel">
+    <div class="items-count" id="itemsCount">0 items</div>
+    <div id="lineBreakdown"></div>
+    <div class="totals-grand">
+      <div class="totals-grand-label">Total</div>
+      <div class="totals-grand-value" id="grandTotal">₱ 0.00</div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn-secondary" onclick="clearSession()">Clear</button>
+    <button class="btn-primary" onclick="saveSession()">💾 Save Session</button>
+  </div>
+
+  <div class="divider">Past Sessions</div>
+
+  <div class="history-panel" id="historyPanel">
+    <div class="history-header">
+      <div class="history-title">Saved Sessions</div>
+      <button class="btn-icon" onclick="clearHistory()" title="Clear all history" style="width:28px;height:28px;font-size:12px;">🗑</button>
+    </div>
+    <div class="history-list" id="historyList"></div>
+  </div>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────
+let rows = [];
+let rowId = 0;
+let sessionStarted = new Date();
+let sessionKey = genKey();
+
+function genKey() {
+  return 'QT-' + Math.random().toString(36).slice(2,7).toUpperCase();
+}
+
+// ── Product Memory ─────────────────────────────────────────────────
+function getKnownProducts() {
+  try { return JSON.parse(localStorage.getItem('qt_products') || '[]'); } catch { return []; }
+}
+
+function saveProduct(name, price) {
+  if (!name.trim()) return;
+  const products = getKnownProducts();
+  const idx = products.findIndex(p => p.name.toLowerCase() === name.toLowerCase());
+  if (idx >= 0) {
+    products[idx] = { name: name.trim(), lastPrice: price };
+  } else {
+    products.push({ name: name.trim(), lastPrice: price });
+  }
+  localStorage.setItem('qt_products', JSON.stringify(products));
+}
+
+function getMatches(query) {
+  if (!query || query.length < 1) return [];
+  const q = query.toLowerCase();
+  return getKnownProducts().filter(p => p.name.toLowerCase().includes(q)).slice(0, 6);
+}
+
+// ── Session / History ──────────────────────────────────────────────
+function getSessions() {
+  try { return JSON.parse(localStorage.getItem('qt_sessions') || '[]'); } catch { return []; }
+}
+
+function saveSessionData(data) {
+  const sessions = getSessions();
+  sessions.unshift(data);
+  localStorage.setItem('qt_sessions', JSON.stringify(sessions.slice(0, 50)));
+}
+
+// ── Rows ───────────────────────────────────────────────────────────
+function addRow(name = '', price = '', qty = 1) {
+  const id = ++rowId;
+  rows.push({ id, name, price, qty });
+  renderRows();
+  // Focus new row
+  setTimeout(() => {
+    const el = document.getElementById(`name-${id}`);
+    if (el) el.focus();
+  }, 50);
+}
+
+function removeRow(id) {
+  rows = rows.filter(r => r.id !== id);
+  renderRows();
+}
+
+function updateRow(id, field, value) {
+  const row = rows.find(r => r.id === id);
+  if (row) {
+    row[field] = value;
+    updateTotals();
+  }
+}
+
+function renderRows() {
+  const container = document.getElementById('itemsContainer');
+  container.innerHTML = '';
+
+  rows.forEach((row, i) => {
+    const div = document.createElement('div');
+    div.className = 'item-row';
+    div.id = `row-${row.id}`;
+
+    div.innerHTML = `
+      <div class="field-wrap">
+        ${i === 0 ? '<div class="field-label">Product Name</div>' : '<div class="field-label" style="visibility:hidden">Name</div>'}
+        <input
+          class="field-input"
+          id="name-${row.id}"
+          type="text"
+          placeholder="e.g. Milk 1L"
+          value="${escHtml(row.name)}"
+          autocomplete="off"
+          onInput="onNameInput(${row.id}, this.value)"
+          onBlur="onNameBlur(${row.id})"
+          onKeyDown="onNameKey(event, ${row.id})"
+        >
+        <div class="autocomplete-list" id="ac-${row.id}"></div>
+      </div>
+      <div class="field-wrap">
+        ${i === 0 ? '<div class="field-label">Unit Price</div>' : '<div class="field-label" style="visibility:hidden">Price</div>'}
+        <input
+          class="field-input price-input"
+          id="price-${row.id}"
+          type="number"
+          min="0"
+          step="0.01"
+          placeholder="0.00"
+          value="${row.price}"
+          onInput="updateRow(${row.id}, 'price', parseFloat(this.value)||0); updateLineTotals()"
+        >
+      </div>
+      <div class="field-wrap">
+        ${i === 0 ? '<div class="field-label">Qty</div>' : '<div class="field-label" style="visibility:hidden">Qty</div>'}
+        <input
+          class="field-input qty-input"
+          id="qty-${row.id}"
+          type="number"
+          min="1"
+          step="1"
+          placeholder="1"
+          value="${row.qty}"
+          onInput="updateRow(${row.id}, 'qty', parseInt(this.value)||1); updateLineTotals()"
+        >
+      </div>
+      <button class="btn-remove" onclick="removeRow(${row.id})" title="Remove">✕</button>
+    `;
+    container.appendChild(div);
+  });
+
+  updateTotals();
+}
+
+function updateLineTotals() { updateTotals(); }
+
+// ── Autocomplete ───────────────────────────────────────────────────
+let acActive = {}; // rowId -> activeIndex
+
+function onNameInput(id, value) {
+  updateRow(id, 'name', value);
+  const matches = getMatches(value);
+  renderAC(id, matches);
+  acActive[id] = -1;
+}
+
+function renderAC(id, matches) {
+  const list = document.getElementById(`ac-${id}`);
+  if (!list) return;
+  list.innerHTML = '';
+  matches.forEach((m, i) => {
+    const item = document.createElement('div');
+    item.className = 'ac-item';
+    item.innerHTML = `<span class="ac-item-icon">↩</span>${escHtml(m.name)}<span style="margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--muted)">₱${parseFloat(m.lastPrice||0).toFixed(2)}</span>`;
+    item.dataset.idx = i;
+    item.onMouseDown = (e) => e.preventDefault();
+    item.onclick = () => selectAC(id, m);
+    list.appendChild(item);
+  });
+  list._matches = matches;
+}
+
+function selectAC(id, match) {
+  document.getElementById(`name-${id}`).value = match.name;
+  updateRow(id, 'name', match.name);
+  if (match.lastPrice) {
+    document.getElementById(`price-${id}`).value = match.lastPrice;
+    updateRow(id, 'price', match.lastPrice);
+  }
+  closeAC(id);
+  updateTotals();
+  document.getElementById(`qty-${id}`).focus();
+}
+
+function onNameBlur(id) {
+  setTimeout(() => closeAC(id), 150);
+}
+
+function onNameKey(e, id) {
+  const list = document.getElementById(`ac-${id}`);
+  const items = list ? list.querySelectorAll('.ac-item') : [];
+  const matches = list?._matches || [];
+  let idx = acActive[id] ?? -1;
+
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    idx = Math.min(idx + 1, items.length - 1);
+    acActive[id] = idx;
+    items.forEach((el, i) => el.classList.toggle('active', i === idx));
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    idx = Math.max(idx - 1, -1);
+    acActive[id] = idx;
+    items.forEach((el, i) => el.classList.toggle('active', i === idx));
+  } else if (e.key === 'Enter') {
+    if (idx >= 0 && matches[idx]) {
+      selectAC(id, matches[idx]);
+    } else {
+      closeAC(id);
+      document.getElementById(`price-${id}`)?.focus();
+    }
+  } else if (e.key === 'Escape') {
+    closeAC(id);
+  }
+}
+
+function closeAC(id) {
+  const list = document.getElementById(`ac-${id}`);
+  if (list) list.innerHTML = '';
+}
+
+// ── Totals ─────────────────────────────────────────────────────────
+function updateTotals() {
+  let grand = 0;
+  const breakdown = document.getElementById('lineBreakdown');
+  breakdown.innerHTML = '';
+
+  rows.forEach(r => {
+    const price = parseFloat(r.price) || 0;
+    const qty = parseInt(r.qty) || 1;
+    const line = price * qty;
+    grand += line;
+
+    if (r.name || price) {
+      const div = document.createElement('div');
+      div.className = 'totals-row';
+      div.innerHTML = `
+        <span class="totals-label">${escHtml(r.name || '—')} × ${qty}</span>
+        <span class="totals-value">₱ ${line.toFixed(2)}</span>
+      `;
+      breakdown.appendChild(div);
+    }
+  });
+
+  document.getElementById('grandTotal').textContent = `₱ ${grand.toFixed(2)}`;
+  const n = rows.length;
+  document.getElementById('itemsCount').textContent = `${n} item${n !== 1 ? 's' : ''}`;
+}
+
+// ── Session Actions ────────────────────────────────────────────────
+function newSession() {
+  if (rows.length > 0 && !confirm('Start a new session? Unsaved items will be lost.')) return;
+  rows = [];
+  rowId = 0;
+  sessionStarted = new Date();
+  sessionKey = genKey();
+  updateSessionMeta();
+  renderRows();
+  addRow();
+}
+
+function clearSession() {
+  if (rows.length === 0) return;
+  if (!confirm('Clear all items?')) return;
+  rows = [];
+  renderRows();
+}
+
+function saveSession() {
+  if (rows.length === 0) { showToast('Add some items first'); return; }
+
+  const grand = rows.reduce((s, r) => s + (parseFloat(r.price)||0) * (parseInt(r.qty)||1), 0);
+
+  // Save product names & prices for autocomplete
+  rows.forEach(r => { if (r.name) saveProduct(r.name, r.price); });
+
+  const data = {
+    key: sessionKey,
+    date: sessionStarted.toISOString(),
+    items: rows.map(r => ({ name: r.name, price: r.price, qty: r.qty })),
+    total: grand
+  };
+
+  saveSessionData(data);
+  renderHistory();
+  showToast('Session saved ✓');
+
+  // Start fresh
+  sessionStarted = new Date();
+  sessionKey = genKey();
+  updateSessionMeta();
+}
+
+// ── Session Meta ───────────────────────────────────────────────────
+function updateSessionMeta() {
+  document.getElementById('sessionDate').textContent = sessionStarted.toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' });
+  document.getElementById('sessionId').textContent = sessionKey;
+}
+
+// ── History ────────────────────────────────────────────────────────
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  const sessions = getSessions();
+
+  if (sessions.length === 0) {
+    list.innerHTML = '<div class="history-empty">No saved sessions yet</div>';
+    return;
+  }
+
+  list.innerHTML = '';
+  sessions.forEach(s => {
+    const d = new Date(s.date);
+    const dateStr = d.toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const itemNames = (s.items || []).filter(i => i.name).map(i => i.name).slice(0, 3).join(', ');
+    const more = s.items.length > 3 ? ` +${s.items.length - 3} more` : '';
+
+    const entry = document.createElement('div');
+    entry.className = 'history-entry';
+    entry.innerHTML = `
+      <div class="history-entry-meta">
+        <div class="history-entry-date">${dateStr} · ${s.key}</div>
+        <div class="history-entry-items">${itemNames}${more || ''}</div>
+      </div>
+      <div class="history-entry-total">₱ ${parseFloat(s.total).toFixed(2)}</div>
+    `;
+    entry.onclick = () => loadSession(s);
+    list.appendChild(entry);
+  });
+}
+
+function loadSession(s) {
+  if (!confirm('Load this session? Current items will be replaced.')) return;
+  rows = [];
+  rowId = 0;
+  sessionStarted = new Date(s.date);
+  sessionKey = s.key;
+  updateSessionMeta();
+  (s.items || []).forEach(item => {
+    const id = ++rowId;
+    rows.push({ id, name: item.name, price: item.price, qty: item.qty });
+  });
+  renderRows();
+  showToast('Session loaded');
+}
+
+function clearHistory() {
+  if (!confirm('Delete all saved sessions?')) return;
+  localStorage.removeItem('qt_sessions');
+  renderHistory();
+  showToast('History cleared');
+}
+
+function toggleHistory() {
+  const panel = document.getElementById('historyPanel');
+  panel.style.display = panel.style.display === 'none' ? '' : 'none';
+}
+
+// ── Toast ──────────────────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ── Utility ────────────────────────────────────────────────────────
+function escHtml(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── Init ───────────────────────────────────────────────────────────
+updateSessionMeta();
+addRow();
+renderHistory();
+
+// PWA service worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
